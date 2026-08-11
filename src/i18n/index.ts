@@ -116,6 +116,7 @@ const KK = {
 
   offline_banner: 'Офлайн режим — кэштен', offline_syncing: 'Синхрондалуда...',
   offline_queued: 'Желі пайда болғанда жіберіледі',
+  offline_failed: 'операция сәтсіз', offline_failedDismiss: 'Жабу',
 };
 
 const RU: typeof KK = {
@@ -232,6 +233,7 @@ const RU: typeof KK = {
 
   offline_banner: 'Офлайн — данные из кэша', offline_syncing: 'Синхронизация...',
   offline_queued: 'Отправится при появлении сети',
+  offline_failed: 'операций не удалось', offline_failedDismiss: 'Закрыть',
 };
 
 export const TRANSLATIONS: Record<Lang, typeof KK> = { kk: KK, ru: RU };
