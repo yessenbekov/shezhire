@@ -5,6 +5,8 @@ import SkeletonCard from '../../components/SkeletonCard';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
+import { cacheGet, cacheSet } from '../../lib/cache';
+import { isOnline } from '../../lib/network';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../i18n';
 import { getAgeName } from '../../utils/horseAge';
@@ -31,20 +33,34 @@ export default function HerdDetailScreen({ navigation, route }: Props) {
 
   useFocusEffect(useCallback(() => { loadHorses(); }, [herdId]));
 
+  function sortHorses(list: Horse[]) {
+    return [...list].sort((a, b) => {
+      if (a.is_lead && !b.is_lead) return -1;
+      if (!a.is_lead && b.is_lead) return 1;
+      return a.sequence_no - b.sequence_no;
+    });
+  }
+
   async function loadHorses() {
     setLoading(true);
+    if (!isOnline()) {
+      const cached = await cacheGet<Horse[]>(`horses/${herdId}`);
+      if (cached) setHorses(sortHorses(cached));
+      setLoading(false);
+      return;
+    }
     const { data, error } = await supabase
       .from('shezhire_horses')
       .select('*')
       .eq('herd_id', herdId)
       .order('sequence_no', { ascending: true });
-  if (!error && data) {
-      const sorted = [...(data as Horse[])].sort((a, b) => {
-        if (a.is_lead && !b.is_lead) return -1;
-        if (!a.is_lead && b.is_lead) return 1;
-        return a.sequence_no - b.sequence_no;
-      });
+    if (!error && data) {
+      const sorted = sortHorses(data as Horse[]);
       setHorses(sorted);
+      await cacheSet(`horses/${herdId}`, sorted);
+    } else {
+      const cached = await cacheGet<Horse[]>(`horses/${herdId}`);
+      if (cached) setHorses(sortHorses(cached));
     }
     setLoading(false);
   }

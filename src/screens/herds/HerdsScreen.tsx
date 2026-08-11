@@ -1,13 +1,16 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Alert,
-  Modal, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
+  Modal, TextInput, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import EmptyState from '../../components/EmptyState';
 import SkeletonCard from '../../components/SkeletonCard';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
+import { cacheGet, cacheSet } from '../../lib/cache';
+import { enqueue } from '../../lib/offlineQueue';
+import { isOnline } from '../../lib/network';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../i18n';
 import type { Colors } from '../../theme';
@@ -36,11 +39,24 @@ export default function HerdsScreen({ navigation }: Props) {
 
   async function loadHerds() {
     setLoading(true);
+    if (!isOnline()) {
+      const cached = await cacheGet<HerdWithCount[]>('herds');
+      if (cached) setHerds(cached);
+      setLoading(false);
+      return;
+    }
     const { data, error } = await supabase
       .from('shezhire_herds')
       .select('*, horses:shezhire_horses(id, sex)')
       .order('created_at', { ascending: false });
-    if (!error && data) setHerds(data as HerdWithCount[]);
+    if (!error && data) {
+      const list = data as HerdWithCount[];
+      setHerds(list);
+      await cacheSet('herds', list);
+    } else {
+      const cached = await cacheGet<HerdWithCount[]>('herds');
+      if (cached) setHerds(cached);
+    }
     setLoading(false);
   }
 
@@ -69,21 +85,32 @@ export default function HerdsScreen({ navigation }: Props) {
     if (!newName.trim()) return;
     setSaving(true);
     if (editingHerd) {
-      const { error } = await supabase.from('shezhire_herds').update({
-        name: newName.trim(),
-        location: newLocation.trim() || null,
-      }).eq('id', editingHerd.id);
-      if (error) Alert.alert(t.error, error.message);
-      else { closeModal(); loadHerds(); }
+      const patch = { name: newName.trim(), location: newLocation.trim() || null };
+      if (!isOnline()) {
+        await enqueue({ table: 'shezhire_herds', operation: 'update', payload: patch, match: { id: editingHerd.id } });
+        setHerds(prev => prev.map(h => h.id === editingHerd.id ? { ...h, ...patch } : h));
+        await cacheSet('herds', herds.map(h => h.id === editingHerd.id ? { ...h, ...patch } : h));
+        closeModal();
+      } else {
+        const { error } = await supabase.from('shezhire_herds').update(patch).eq('id', editingHerd.id);
+        if (error) Alert.alert(t.error, error.message);
+        else { closeModal(); loadHerds(); }
+      }
     } else {
       const { data: { user } } = await supabase.auth.getUser();
-      const { error } = await supabase.from('shezhire_herds').insert({
-        name: newName.trim(),
-        location: newLocation.trim() || null,
-        owner_id: user!.id,
-      });
-      if (error) Alert.alert(t.error, error.message);
-      else { closeModal(); loadHerds(); }
+      if (!user) { setSaving(false); return; }
+      const payload = { name: newName.trim(), location: newLocation.trim() || null, owner_id: user.id };
+      if (!isOnline()) {
+        await enqueue({ table: 'shezhire_herds', operation: 'insert', payload });
+        const tempHerd = { ...payload, id: 'offline_' + Date.now(), notes: null, created_at: new Date().toISOString(), horses: [] } as HerdWithCount;
+        setHerds(prev => [tempHerd, ...prev]);
+        closeModal();
+        Alert.alert('', t.offline_queued);
+      } else {
+        const { error } = await supabase.from('shezhire_herds').insert(payload);
+        if (error) Alert.alert(t.error, error.message);
+        else { closeModal(); loadHerds(); }
+      }
     }
     setSaving(false);
   }
@@ -100,8 +127,13 @@ export default function HerdsScreen({ navigation }: Props) {
     Alert.alert(t.herds_delete, t.herds_deleteConfirm, [
       { text: t.no, style: 'cancel' },
       { text: t.delete, style: 'destructive', onPress: async () => {
-        await supabase.from('shezhire_herds').delete().eq('id', id);
-        loadHerds();
+        if (!isOnline()) {
+          await enqueue({ table: 'shezhire_herds', operation: 'delete', match: { id } });
+          setHerds(prev => prev.filter(h => h.id !== id));
+        } else {
+          await supabase.from('shezhire_herds').delete().eq('id', id);
+          loadHerds();
+        }
       }},
     ]);
   }

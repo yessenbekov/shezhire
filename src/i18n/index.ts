@@ -113,6 +113,9 @@ const KK = {
   age_slot_0: '0 жас (Жылқы құлыны)', age_slot_1: '1 жас', age_slot_2: '2 жас',
   age_slot_3: '3 жас', age_slot_4: '4 жас', age_slot_5: '5 жас',
   age_slot_6m: '6+ жас (♂)', age_slot_6f: '6+ жас (♀)',
+
+  offline_banner: 'Офлайн режим — кэштен', offline_syncing: 'Синхрондалуда...',
+  offline_queued: 'Желі пайда болғанда жіберіледі',
 };
 
 const RU: typeof KK = {
@@ -226,6 +229,9 @@ const RU: typeof KK = {
   age_slot_0: '0 лет (Жеребёнок)', age_slot_1: '1 год', age_slot_2: '2 года',
   age_slot_3: '3 года', age_slot_4: '4 года', age_slot_5: '5 лет',
   age_slot_6m: '6+ лет (♂)', age_slot_6f: '6+ лет (♀)',
+
+  offline_banner: 'Офлайн — данные из кэша', offline_syncing: 'Синхронизация...',
+  offline_queued: 'Отправится при появлении сети',
 };
 
 export const TRANSLATIONS: Record<Lang, typeof KK> = { kk: KK, ru: RU };

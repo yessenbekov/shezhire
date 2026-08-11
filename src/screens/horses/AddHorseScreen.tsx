@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, Switch, KeyboardAvoidingView, Platform } from 'react-native';
 import { supabase } from '../../lib/supabase';
+import { enqueue } from '../../lib/offlineQueue';
+import { isOnline } from '../../lib/network';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../i18n';
 import HorsePicker from '../../components/HorsePicker';
@@ -115,7 +117,7 @@ export default function AddHorseScreen({ navigation, route }: Props) {
       return;
     }
 
-    const { error } = await supabase.from('shezhire_horses').insert({
+    const payload = {
       owner_id: user.id,
       herd_id: herdId ?? null,
       brand,
@@ -130,8 +132,17 @@ export default function AddHorseScreen({ navigation, route }: Props) {
       notes: notes.trim() || null,
       is_public: isPublic,
       is_lead: isLead,
-    });
+    };
 
+    if (!isOnline()) {
+      await enqueue({ table: 'shezhire_horses', operation: 'insert', payload });
+      Alert.alert('', t.offline_queued);
+      navigation.goBack();
+      setSaving(false);
+      return;
+    }
+
+    const { error } = await supabase.from('shezhire_horses').insert(payload);
     if (error) Alert.alert(t.error, error.message);
     else navigation.goBack();
     setSaving(false);

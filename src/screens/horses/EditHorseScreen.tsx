@@ -4,6 +4,8 @@ import {
   ScrollView, Switch, KeyboardAvoidingView, Platform, ActivityIndicator, View,
 } from 'react-native';
 import { supabase } from '../../lib/supabase';
+import { enqueue } from '../../lib/offlineQueue';
+import { isOnline } from '../../lib/network';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../i18n';
 import HorsePicker from '../../components/HorsePicker';
@@ -71,7 +73,7 @@ export default function EditHorseScreen({ navigation, route }: Props) {
 
   async function save() {
     setSaving(true);
-    const { error } = await supabase.from('shezhire_horses').update({
+    const patch = {
       sex,
       name: name.trim() || null,
       breed: breed.trim() || null,
@@ -81,7 +83,15 @@ export default function EditHorseScreen({ navigation, route }: Props) {
       notes: notes.trim() || null,
       is_public: isPublic,
       is_lead: isLead,
-    }).eq('id', horseId);
+    };
+    if (!isOnline()) {
+      await enqueue({ table: 'shezhire_horses', operation: 'update', payload: patch, match: { id: horseId } });
+      Alert.alert('', t.offline_queued);
+      navigation.goBack();
+      setSaving(false);
+      return;
+    }
+    const { error } = await supabase.from('shezhire_horses').update(patch).eq('id', horseId);
     if (error) Alert.alert(t.error, error.message);
     else navigation.goBack();
     setSaving(false);

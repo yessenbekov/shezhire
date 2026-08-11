@@ -4,6 +4,8 @@ import {
   ActivityIndicator, Alert, Modal, TextInput, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { supabase } from '../../lib/supabase';
+import { enqueue } from '../../lib/offlineQueue';
+import { isOnline } from '../../lib/network';
 import { useTheme } from '../../context/ThemeContext';
 import { useT } from '../../i18n';
 import { getAgeName, getAge } from '../../utils/horseAge';
@@ -52,6 +54,11 @@ export default function HorseDetailScreen({ navigation, route }: Props) {
     Alert.alert(t.delete, `${horse?.brand} ${t.horse_deleteConfirm}`, [
       { text: t.no, style: 'cancel' },
       { text: t.delete, style: 'destructive', onPress: async () => {
+        if (!isOnline()) {
+          await enqueue({ table: 'shezhire_horses', operation: 'delete', match: { id: horseId } });
+          navigation.goBack();
+          return;
+        }
         const { error } = await supabase.from('shezhire_horses').delete().eq('id', horseId);
         if (error) { Alert.alert(t.error, error.message); return; }
         navigation.goBack();
@@ -87,16 +94,22 @@ export default function HorseDetailScreen({ navigation, route }: Props) {
 
   async function applyDisposition() {
     setSaving(true);
-    await supabase.from('shezhire_horses').update({
+    const patch = {
       disposition: dispChoice,
       disposition_notes: dispNotes.trim() || null,
       disposed_at: new Date().toISOString(),
       died_at: dispChoice === 'dead' ? new Date().toISOString() : null,
-    }).eq('id', horseId);
+    };
+    if (!isOnline()) {
+      await enqueue({ table: 'shezhire_horses', operation: 'update', payload: patch, match: { id: horseId } });
+      setHorse(prev => prev ? { ...prev, ...patch } : prev);
+    } else {
+      await supabase.from('shezhire_horses').update(patch).eq('id', horseId);
+      load();
+    }
     setSaving(false);
     setDispModal(false);
     setDispNotes('');
-    load();
   }
 
   function openDispModal() {
