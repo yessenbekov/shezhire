@@ -27,6 +27,7 @@ export default function HerdsScreen({ navigation }: Props) {
   const [herds, setHerds] = useState<HerdWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingHerd, setEditingHerd] = useState<HerdWithCount | null>(null);
   const [newName, setNewName] = useState('');
   const [newLocation, setNewLocation] = useState('');
   const [saving, setSaving] = useState(false);
@@ -43,27 +44,53 @@ export default function HerdsScreen({ navigation }: Props) {
     setLoading(false);
   }
 
-  async function addHerd() {
+  function openAdd() {
+    setEditingHerd(null);
+    setNewName('');
+    setNewLocation('');
+    setModalVisible(true);
+  }
+
+  function openEdit(item: HerdWithCount) {
+    setEditingHerd(item);
+    setNewName(item.name);
+    setNewLocation(item.location ?? '');
+    setModalVisible(true);
+  }
+
+  function closeModal() {
+    setModalVisible(false);
+    setEditingHerd(null);
+    setNewName('');
+    setNewLocation('');
+  }
+
+  async function saveHerd() {
     if (!newName.trim()) return;
     setSaving(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    const { error } = await supabase.from('shezhire_herds').insert({
-      name: newName.trim(),
-      location: newLocation.trim() || null,
-      owner_id: user!.id,
-    });
-    if (error) Alert.alert(t.error, error.message);
-    else {
-      setModalVisible(false);
-      setNewName('');
-      setNewLocation('');
-      loadHerds();
+    if (editingHerd) {
+      const { error } = await supabase.from('shezhire_herds').update({
+        name: newName.trim(),
+        location: newLocation.trim() || null,
+      }).eq('id', editingHerd.id);
+      if (error) Alert.alert(t.error, error.message);
+      else { closeModal(); loadHerds(); }
+    } else {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { error } = await supabase.from('shezhire_herds').insert({
+        name: newName.trim(),
+        location: newLocation.trim() || null,
+        owner_id: user!.id,
+      });
+      if (error) Alert.alert(t.error, error.message);
+      else { closeModal(); loadHerds(); }
     }
     setSaving(false);
   }
 
   function showHerdMenu(item: HerdWithCount) {
     Alert.alert(item.name, '', [
+      { text: t.herds_rename, onPress: () => openEdit(item) },
       { text: t.delete, style: 'destructive', onPress: () => confirmDelete(item.id) },
       { text: t.close, style: 'cancel' },
     ]);
@@ -98,7 +125,7 @@ export default function HerdsScreen({ navigation }: Props) {
               title={t.herds_empty}
               subtitle={t.herds_emptyHint}
               actionLabel={t.herds_new}
-              onAction={() => setModalVisible(true)}
+              onAction={openAdd}
             />
           }
           renderItem={({ item }) => {
@@ -139,16 +166,18 @@ export default function HerdsScreen({ navigation }: Props) {
         />
       )}
 
-      <TouchableOpacity style={styles.fab} onPress={() => setModalVisible(true)}>
+      <TouchableOpacity style={styles.fab} onPress={openAdd}>
         <Text style={styles.fabText}>+</Text>
       </TouchableOpacity>
 
       <Modal visible={modalVisible} transparent animationType="slide">
         <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setModalVisible(false)} />
+          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={closeModal} />
           <View style={styles.modal}>
             <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>{t.herds_new}</Text>
+            <Text style={styles.modalTitle}>
+              {editingHerd ? t.herds_renameTitle : t.herds_new}
+            </Text>
             <TextInput
               style={styles.input}
               placeholder={t.herds_name}
@@ -165,14 +194,16 @@ export default function HerdsScreen({ navigation }: Props) {
               value={newLocation}
               onChangeText={setNewLocation}
               returnKeyType="done"
-              onSubmitEditing={addHerd}
+              onSubmitEditing={saveHerd}
             />
             <View style={styles.row}>
-              <TouchableOpacity style={[styles.btn, styles.btnCancel]} onPress={() => setModalVisible(false)}>
+              <TouchableOpacity style={[styles.btn, styles.btnCancel]} onPress={closeModal}>
                 <Text style={styles.btnText}>{t.cancel}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.btn, styles.btnAdd]} onPress={addHerd} disabled={saving}>
-                <Text style={[styles.btnText, { color: '#000' }]}>{saving ? '...' : t.add}</Text>
+              <TouchableOpacity style={[styles.btn, styles.btnAdd]} onPress={saveHerd} disabled={saving}>
+                <Text style={[styles.btnText, { color: '#000' }]}>
+                  {saving ? '...' : editingHerd ? t.save : t.add}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>

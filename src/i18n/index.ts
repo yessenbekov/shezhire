@@ -22,6 +22,7 @@ const KK = {
   herds_delete: 'Үйірді жою',
   herds_deleteConfirm: 'Барлық жылқылар да жойылады. Растайсыз ба?',
   herds_count: 'бас',
+  herds_rename: 'Атын өзгерту', herds_renameTitle: 'Үйірді өзгерту',
 
   herd_all: 'Барлығы', herd_stallions: '♂ Айғыр', herd_mares: '♀ Бие',
   herd_empty: 'Бұл үйірде жылқы жоқ',
@@ -134,6 +135,7 @@ const RU: typeof KK = {
   herds_delete: 'Удалить косяк',
   herds_deleteConfirm: 'Все лошади также будут удалены. Подтвердить?',
   herds_count: 'гол',
+  herds_rename: 'Переименовать', herds_renameTitle: 'Изменить косяк',
 
   herd_all: 'Всего', herd_stallions: '♂ Жеребцы', herd_mares: '♀ Кобылы',
   herd_empty: 'В этом косяке нет лошадей',
