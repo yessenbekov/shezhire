@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Шежіре: новый дизайн</title>
+<meta name="theme-color" content="#0B1113">
+<script>try{var p=localStorage.getItem('sh.pref')||'dark',d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=p==='system'?(d?'dark':'light'):p}catch(e){}</script>
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-view="board">
+
+<header class="bar">
+  <div class="logo"><span class="mark">Ш</span><span>Шежіре</span></div>
+  <nav><a href="#flow" data-i="n_flow"></a><a href="#pwa" data-i="n_pwa"></a><a href="#sys" data-i="n_sys"></a></nav>
+  <span class="sp"></span>
+  <div class="seg only-proto"><button data-net="on" aria-pressed="true" data-i="net_on"></button><button data-net="off" aria-pressed="false" data-i="net_off"></button></div>
+  <div class="seg"><button data-view="board" aria-pressed="true" data-i="v_board"></button><button data-view="proto" aria-pressed="false" data-i="v_proto"></button></div>
+  <div class="seg"><button data-th="dark" aria-pressed="true" data-i="th_dark"></button><button data-th="light" aria-pressed="false" data-i="th_light"></button></div>
+  <div class="seg"><button data-lang="kk" aria-pressed="false">ҚАЗ</button><button data-lang="ru" aria-pressed="true">РУС</button></div>
+</header>
+
+<main id="board" class="wrap">
+  <section class="intro"><h1 data-i="b_h1"></h1><p data-i="b_p"></p></section>
+  <section class="group" id="flow"><h2 data-i="g_auth"></h2><p class="sub" data-i="g_auth_d"></p><div class="frames" data-group="auth"></div></section>
+  <section class="group"><h2 data-i="g_core"></h2><p class="sub" data-i="g_core_d"></p><div class="frames" data-group="core"></div></section>
+  <section class="group"><h2 data-i="g_act"></h2><p class="sub" data-i="g_act_d"></p><div class="frames" data-group="act"></div></section>
+  <section class="group" id="pwa"><h2 data-i="g_pwa"></h2><p class="sub" data-i="g_pwa_d"></p><div class="frames" data-group="pwa"></div></section>
+  <section class="group" id="sys"><h2 data-i="g_sys"></h2><p class="sub" data-i="g_sys_d"></p><div class="ds" id="ds"></div></section>
+</main>
+
+<div class="proto-wrap"><div class="proto-box"><div class="device" id="protoDevice"></div></div></div>
+
+<script src="assets/icons.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
